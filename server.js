@@ -18,6 +18,10 @@ const reportRoutes = require('./routes/reportRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 
 const app = express();
+const express = require('express');
+const app = express();
+
+app.set('trust proxy', 1);
 const PORT = Number(process.env.PORT) || 3000;
 
 app.set('view engine', 'ejs');
@@ -164,3 +168,18 @@ async function renderCertificateSafe(req, res, next) {
   }
 }
 app.get(['/courses/:id/certificate', '/courses/:id/certificate/download', '/certificate/:id', '/certificate'], renderCertificateSafe);
+if (process.env.NODE_ENV === 'production') {
+  app.set('trust proxy', 1);
+}
+
+app.use(session({
+  secret: process.env.SESSION_SECRET || 'dev-secret-change-in-prod',
+  resave: false,
+  saveUninitialized: false,
+  cookie: {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    maxAge: 1000 * 60 * 60 * 24
+  }
+}));
