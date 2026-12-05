@@ -1,0 +1,28 @@
+</main>
+<footer class="ecs-footer py-4 mt-5 d-print-none">
+  <div class="container d-flex flex-column flex-md-row justify-content-between align-items-center gap-2 small">
+    <div>
+      <strong class="text-white"><i class="bi bi-shield-check text-info me-1"></i><%= t.brand %></strong> — <%= t.tagline %>
+    </div>
+    <div>
+      <span>Emergency Tip: Never share your Telebirr / CBE Birr PIN or OTP with anyone.</span>
+    </div>
+  </div>
+</footer>
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const token = '<%= csrfToken %>';
+    document.querySelectorAll('form[method="POST"], form[method="post"]').forEach(function (form) {
+      if (!form.querySelector('input[name="_csrf"]')) {
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = '_csrf';
+        input.value = token;
+        form.appendChild(input);
+      }
+    });
+  });
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

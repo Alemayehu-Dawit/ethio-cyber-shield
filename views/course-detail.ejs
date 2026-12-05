@@ -1,0 +1,92 @@
+<% const _loggedIn = Boolean((typeof user !== 'undefined' && user) || (typeof currentUser !== 'undefined' && currentUser) || (typeof sessionUser !== 'undefined' && sessionUser) || (typeof isAuthenticated !== 'undefined' && isAuthenticated)); %>
+<% const _qr = (typeof quizResult !== 'undefined' && quizResult) ? quizResult : null; const _qres = (typeof questionResults !== 'undefined' && questionResults) ? questionResults : {}; const _ans = (typeof submittedAnswers !== 'undefined' && submittedAnswers) ? submittedAnswers : {}; %>
+<%- include('partials/navbar') %>
+<div class="mb-3">
+  <a href="/courses" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Back to Learning Hub</a>
+</div>
+
+<div class="card ecs-card shadow-sm mb-4">
+  <div class="card-body p-4">
+    <span class="badge bg-primary-subtle text-primary border border-primary-subtle mb-2">
+      <%= course.category || 'Security Module' %>
+    </span>
+    <h2 class="fw-bold mb-3"><%= course.title %></h2>
+    <p class="mb-0" style="white-space: pre-line; line-height: 1.7;"><%= course.content_body %></p>
+  </div>
+</div>
+
+<% if (quizResult) { %>
+  <div class="alert alert-<%= quizResult.score >= 80 ? 'success' : 'info' %> shadow-sm mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <div>
+        <strong>Quiz Score: <%= quizResult.score %>%</strong>
+        (<%= quizResult.correctCount %> of <%= quizResult.totalQuestions %> correct)
+        <% if (quizResult.score >= 80) { %>
+          — You earned the <strong>Cyber Shield Defender</strong> badge!
+        <% } %>
+      </div>
+      <% if (!quizResult.saved) { %>
+        <a href="/courses/<%= course.id %>/certificate" class="btn btn-sm btn-outline-dark"><% if (_loggedIn) { %>View &amp; Download Certificate<% } else { %>Log in to save progress &amp; certificate<% } %> &amp; certificate</a>
+      <% } else if (quizResult.score >= 80) { %>
+        <a href="/certificate" class="btn btn-sm btn-dark"><i class="bi bi-award me-1"></i>View Certificate</a>
+      <% } %>
+    </div>
+  </div>
+<% } %>
+
+<div class="card ecs-card shadow-sm">
+  <div class="card-body p-4">
+    <h4 class="fw-bold mb-3"><i class="bi bi-patch-question-fill text-success me-2"></i>Knowledge Check Quiz</h4>
+    <% if (questions && questions.length > 0) { %>
+<form action="/courses/<%= course.id %>/quiz" method="POST" id="quizForm" novalidate>
+<span class="badge bg-secondary" id="quizProgressBadge">Question 1</span>
+
+        <% questions.forEach((q, idx) => { %>
+          <div class="mb-4 pb-3 border-bottom">
+            <p class="fw-semibold mb-2"><%= idx + 1 %>. <%= q.question_text %></p>
+    <% if (_qres[q.id]) { %>
+      <div class="mb-2">
+        <% if (_qres[q.id].isCorrect) { %>
+          <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Correct</span>
+        <% } else { %>
+          <span class="badge bg-danger"><i class="bi bi-x-circle me-1"></i>Incorrect</span>
+          <span class="small text-muted ms-2">Correct answer: <strong>Option <%= _qres[q.id].correctOption %></strong></span>
+        <% } %>
+      </div>
+    <% } %>
+            <div class="form-check mb-1">
+              <input class="form-check-input" type="radio" name="q_<%= q.id %>" id="q<%= q.id %>_a" value="A" />
+              <label class="form-check-label" for="q<%= q.id %>_a"><%= q.option_a %></label>
+            </div>
+            <div class="form-check mb-1">
+              <input class="form-check-input" type="radio" name="q_<%= q.id %>" id="q<%= q.id %>_b" value="B" />
+              <label class="form-check-label" for="q<%= q.id %>_b"><%= q.option_b %></label>
+            </div>
+            <div class="form-check">
+              <input class="form-check-input" type="radio" name="q_<%= q.id %>" id="q<%= q.id %>_c" value="C" />
+              <label class="form-check-label" for="q<%= q.id %>_c"><%= q.option_c %></label>
+            </div>
+          </div>
+        <% }) %>
+        <button type="submit" class="btn btn-success px-4" type="submit" id="submitQuizBtn" type="submit" id="submitQuizBtn"><i class="bi bi-check2-circle me-1"></i>Submit Quiz</button>
+      <div class="mt-3 pt-3 border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <% if (_qr) { %>
+        <div><strong>Last Score:</strong> <%= _qr.score %>% (<%= _qr.correctCount %> / <%= _qr.totalQuestions %>)</div>
+      <% } else { %>
+        <span class="text-muted small">Certificate available for this course.</span>
+      <% } %>
+      <a href="/courses/<%= course.id %>/certificate" class="btn btn-outline-primary btn-sm">
+        <i class="bi bi-award me-1"></i>View &amp; Download Certificate
+      </a>
+    </div>
+</form>
+
+
+
+
+    <% } else { %>
+      <p class="text-muted mb-0">No quiz questions attached to this lesson yet.</p>
+    <% } %>
+  </div>
+</div>
+<%- include('partials/footer') %>

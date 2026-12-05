@@ -1,0 +1,98 @@
+<%- include('partials/navbar') %>
+<h2 class="fw-bold mb-3">Administrator Dashboard</h2>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-4"><div class="card border-0 shadow-sm"><div class="card-body"><div class="text-muted small">Total Users</div><div class="fs-3 fw-bold"><%= stats.users %></div></div></div></div>
+  <div class="col-md-4"><div class="card border-0 shadow-sm"><div class="card-body"><div class="text-muted small">Total URL Scans</div><div class="fs-3 fw-bold"><%= stats.scans %></div></div></div></div>
+  <div class="col-md-4"><div class="card border-0 shadow-sm"><div class="card-body"><div class="text-muted small">Pending Scam Reports</div><div class="fs-3 fw-bold"><%= stats.pendingReports %></div></div></div></div>
+</div>
+
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-body">
+    <h5 class="card-title">Moderate Scam Reports</h5>
+    <div class="table-responsive">
+      <table class="table table-sm align-middle">
+        <thead><tr><th>Title</th><th>Description &amp; Auto-Scan</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody>
+          <% reports.forEach((r) => { %>
+            <tr>
+              <td class="fw-bold small"><%= r.title %></td>
+              <td class="small">
+                <%= r.description %>
+                <% if (r.scanned_url) { %>
+                  <div class="mt-1">
+                    <span class="badge bg-warning text-dark">Auto-Scan: <%= r.risk_score %>/10</span>
+                    <span class="text-muted text-break"><%= r.scanned_url %></span>
+                  </div>
+                <% } %>
+              </td>
+              <td><span class="badge bg-secondary"><%= r.status %></span></td>
+              <td>
+                <form action="/admin/reports/<%= r.id %>/status" method="POST" class="d-flex gap-1">
+                  <select name="status" class="form-select form-select-sm">
+                    <option value="pending" <%= r.status === 'pending' ? 'selected' : '' %>>pending</option>
+                    <option value="verified" <%= r.status === 'verified' ? 'selected' : '' %>>verified</option>
+                    <option value="rejected" <%= r.status === 'rejected' ? 'selected' : '' %>>rejected</option>
+                  </select>
+                  <button type="submit" class="btn btn-sm btn-outline-primary">Save</button>
+                </form>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-md-6">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body">
+        <h5 class="card-title">Add Learning Module</h5>
+        <form action="/admin/courses" method="POST" class="row g-2">
+          <div class="col-12"><input type="text" name="title" class="form-control" placeholder="Module title" required /></div>
+          <div class="col-12"><input type="text" name="category" class="form-control" placeholder="Category (e.g., Mobile Money Safety)" required /></div>
+          <div class="col-12"><textarea name="content_body" rows="4" class="form-control" placeholder="Lesson content (English or Amharic)..." required></textarea></div>
+          <div class="col-12"><button type="submit" class="btn btn-primary btn-sm">Publish Module</button></div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body">
+        <h5 class="card-title">Add Quiz Question to a Module</h5>
+        <form action="/admin/quizzes" method="POST" class="row g-2">
+          <div class="col-12">
+            <select name="course_id" class="form-select" required>
+              <option value="">Select target learning module...</option>
+              <% courses.forEach((c) => { %>
+                <option value="<%= c.id %>"><%= c.title %></option>
+              <% }) %>
+            </select>
+          </div>
+          <div class="col-12"><input type="text" name="question_text" class="form-control" placeholder="Question text" required /></div>
+          <div class="col-md-6"><input type="text" name="option_a" class="form-control form-control-sm" placeholder="Option A" required /></div>
+          <div class="col-md-6"><input type="text" name="option_b" class="form-control form-control-sm" placeholder="Option B" required /></div>
+          <div class="col-md-6"><input type="text" name="option_c" class="form-control form-control-sm" placeholder="Option C" required /></div>
+          <div class="col-md-6"><input type="text" name="option_d" class="form-control form-control-sm" placeholder="Option D" required /></div>
+          <div class="col-md-6">
+            <select name="correct_option" class="form-select form-select-sm" required>
+              <option value="">Correct option...</option>
+              <option value="A">Option A</option>
+              <option value="B">Option B</option>
+              <option value="C">Option C</option>
+              <option value="D">Option D</option>
+            </select>
+          </div>
+          <div class="col-md-6 d-grid">
+            <button type="submit" class="btn btn-success btn-sm">Save Quiz Question</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+<%- include('partials/footer') %>

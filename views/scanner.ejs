@@ -1,0 +1,85 @@
+<%- include('partials/navbar') %>
+<div class="mb-4">
+  <h2 class="fw-bold mb-1"><i class="bi bi-radar text-primary me-2"></i><%= t.scannerHeading %></h2>
+  <p class="text-muted mb-0"><%= t.scannerSub %></p>
+</div>
+
+<div class="card ecs-card shadow-sm mb-4">
+  <div class="card-body p-4">
+    <form action="/scanner" method="POST" class="row g-2">
+      <div class="col-md-9">
+        <input type="text" name="url" class="form-control form-control-lg" placeholder="https://..." required />
+      </div>
+      <div class="col-md-3 d-grid">
+        <button type="submit" class="btn btn-primary btn-lg"><i class="bi bi-shield-check me-1"></i>Analyze URL</button>
+      </div>
+    </form>
+    <% if (error) { %>
+      <div class="alert alert-danger mt-3 mb-0"><%= error %></div>
+    <% } %>
+  </div>
+</div>
+
+<% if (result) { %>
+  <div class="card ecs-card shadow-sm mb-4 border-<%= result.badgeClass %>">
+    <div class="card-body p-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+        <h5 class="fw-bold mb-0">Scan Verdict</h5>
+        <div class="d-flex gap-2 align-items-center">
+          <span class="badge bg-dark py-2 px-3">
+            <i class="bi bi-google me-1"></i><%= result.safeBrowsingChecked ? 'Google Safe Browsing: Active' : 'Local Heuristics Only' %>
+          </span>
+          <span class="badge bg-<%= result.badgeClass %> fs-6 py-2 px-3"><%= result.verdict %> (<%= result.riskScore %>/10)</span>
+        </div>
+      </div>
+      <div class="ecs-risk-meter mb-3">
+        <div class="progress-bar bg-<%= result.badgeClass %>" style="width: <%= result.riskScore * 10 %>%; height: 100%;"></div>
+      </div>
+      <p class="text-break small text-muted mb-2"><strong>Target URL:</strong> <%= result.targetUrl %></p>
+      <p class="fw-semibold mb-2"><%= result.guidance %></p>
+      <% if (result.flags && result.flags.length > 0) { %>
+        <strong class="small text-uppercase text-muted">Detected Threat Signals:</strong>
+        <ul class="mt-1 mb-0">
+          <% result.flags.forEach((flag) => { %>
+            <li><%= flag %></li>
+          <% }) %>
+        </ul>
+      <% } %>
+    </div>
+  </div>
+<% } %>
+
+<div class="card ecs-card shadow-sm">
+  <div class="card-body p-4">
+    <h5 class="card-title fw-bold mb-3"><i class="bi bi-clock-history me-2 text-primary"></i>Recent Community Scans</h5>
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>URL</th>
+            <th>Risk Score</th>
+            <th>Flags</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% if (recentScans && recentScans.length > 0) { %>
+            <% recentScans.forEach((s) => { %>
+              <tr>
+                <td class="text-break small fw-medium"><%= s.target_url %></td>
+                <td>
+                  <span class="badge bg-<%= s.risk_score >= 6 ? 'danger' : (s.risk_score >= 2.5 ? 'warning text-dark' : 'success') %>">
+                    <%= s.risk_score %> / 10
+                  </span>
+                </td>
+                <td class="small text-muted"><%= s.flags %></td>
+              </tr>
+            <% }) %>
+          <% } else { %>
+            <tr><td colspan="3" class="text-muted">No scans recorded yet.</td></tr>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+<%- include('partials/footer') %>

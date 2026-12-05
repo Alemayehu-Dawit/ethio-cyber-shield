@@ -1,0 +1,50 @@
+<%- include('partials/navbar') %>
+<div class="mb-4">
+  <h2 class="fw-bold mb-1"><i class="bi bi-chat-square-text-fill text-primary me-2"></i><%= t.smsHeading %></h2>
+  <p class="text-muted mb-0"><%= t.smsSub %></p>
+</div>
+
+<div class="card ecs-card shadow-sm mb-4">
+  <div class="card-body p-4">
+    <form action="/sms-checker" method="POST">
+      <label class="form-label fw-semibold">Suspicious SMS, Telegram, or WhatsApp Message</label>
+      <textarea name="message_text" rows="4" class="form-control mb-3" placeholder="Example: Congratulations! You won 50,000 Birr Telebirr bonus. Reply with your PIN or click http://telebirr-bonus.xyz..." required><%= messageText %></textarea>
+      <button type="submit" class="btn btn-primary px-4"><i class="bi bi-search me-1"></i>Analyze Message</button>
+    </form>
+    <% if (error) { %>
+      <div class="alert alert-danger mt-3 mb-0"><%= error %></div>
+    <% } %>
+  </div>
+</div>
+
+<% if (analysis) { %>
+  <div class="card ecs-card shadow-sm border-<%= analysis.badgeClass %>">
+    <div class="card-body p-4">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h5 class="fw-bold mb-0">Message Risk Assessment</h5>
+        <span class="badge bg-<%= analysis.badgeClass %> fs-6 py-2 px-3"><%= analysis.verdict %> (<%= analysis.riskScore %>/10)</span>
+      </div>
+      <div class="ecs-risk-meter mb-3">
+        <div class="progress-bar bg-<%= analysis.badgeClass %>" style="width: <%= analysis.riskScore * 10 %>%; height: 100%;"></div>
+      </div>
+      <p class="fw-semibold mb-2"><%= analysis.advice %></p>
+      <% if (analysis.flags && analysis.flags.length > 0) { %>
+        <strong class="small text-uppercase text-muted">Detected Scam Indicators:</strong>
+        <ul class="mt-1 mb-3">
+          <% analysis.flags.forEach((f) => { %>
+            <li><%= f %></li>
+          <% }) %>
+        </ul>
+      <% } %>
+      <% if (analysis.riskScore >= 2.5) { %>
+        <a
+          href="/report-scam?prefill_title=<%= encodeURIComponent('Suspicious SMS / Chat Scam (' + analysis.riskScore + '/10)') %>&prefill_url=<%= encodeURIComponent(analysis.extractedUrl || '') %>&prefill_desc=<%= encodeURIComponent(messageText) %>"
+          class="btn btn-outline-danger btn-sm"
+        >
+          <i class="bi bi-megaphone-fill me-1"></i>Report This Message to Community Alerts
+        </a>
+      <% } %>
+    </div>
+  </div>
+<% } %>
+<%- include('partials/footer') %>

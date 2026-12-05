@@ -1,0 +1,5 @@
+﻿node_modules/
+.env
+*.bak*
+debug-dump.txt
+dash-check.txt

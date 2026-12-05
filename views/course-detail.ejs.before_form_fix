@@ -1,0 +1,123 @@
+<%- include('partials/navbar') %>
+<div class="mb-3">
+  <a href="/courses" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Back to Learning Hub</a>
+</div>
+
+<div class="card ecs-card shadow-sm mb-4">
+  <div class="card-body p-4">
+    <span class="badge bg-primary-subtle text-primary border border-primary-subtle mb-2">
+      <%= course.category || 'Security Module' %>
+    </span>
+    <h2 class="fw-bold mb-3"><%= course.title %></h2>
+    <p class="mb-0" style="white-space: pre-line; line-height: 1.7;"><%= course.content_body %></p>
+  </div>
+</div>
+
+<% if (quizResult) { %>
+  <div class="alert alert-<%= quizResult.score >= 80 ? 'success' : 'info' %> shadow-sm mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <div>
+        <strong>Quiz Score: <%= quizResult.score %>%</strong>
+        (<%= quizResult.correctCount %> of <%= quizResult.totalQuestions %> correct)
+        <% if (quizResult.score >= 80) { %>
+          — You earned the <strong>Cyber Shield Defender</strong> badge!
+        <% } %>
+      </div>
+      <% if (!quizResult.saved) { %>
+        <a href="/login" class="btn btn-sm btn-outline-dark">Log in to save progress &amp; certificate</a>
+      <% } else if (quizResult.score >= 80) { %>
+        <a href="/certificate" class="btn btn-sm btn-dark"><i class="bi bi-award me-1"></i>View Certificate</a>
+      <% } %>
+    </div>
+  </div>
+<% } %>
+
+<div class="card ecs-card shadow-sm">
+  <div class="card-body p-4">
+    <h4 class="fw-bold mb-3"><i class="bi bi-patch-question-fill text-success me-2"></i>Knowledge Check Quiz</h4>
+    <% if (questions && questions.length > 0) { %>
+      <form action="/courses/<%= course.id %>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3" id="quizNavBar">
+  <div class="d-flex flex-wrap gap-1" id="quizJumpButtons"></div>
+  <span class="badge bg-secondary" id="quizProgressBadge">Question 1</span>
+</div>/quiz" method="POST">
+        <% questions.forEach((q, idx) => { %>
+          <div class="mb-4 pb-3 border-bottom">
+            <p class="fw-semibold mb-2"><%= idx + 1 %>. <%= q.question_text %></p>
+            <div class="form-check mb-1">
+              <input class="form-check-input" type="radio" name="q_<%= q.id %>" id="q<%= q.id %>_a" value="A" required />
+              <label class="form-check-label" for="q<%= q.id %>_a"><%= q.option_a %></label>
+            </div>
+            <div class="form-check mb-1">
+              <input class="form-check-input" type="radio" name="q_<%= q.id %>" id="q<%= q.id %>_b" value="B" />
+              <label class="form-check-label" for="q<%= q.id %>_b"><%= q.option_b %></label>
+            </div>
+            <div class="form-check">
+              <input class="form-check-input" type="radio" name="q_<%= q.id %>" id="q<%= q.id %>_c" value="C" />
+              <label class="form-check-label" for="q<%= q.id %>_c"><%= q.option_c %></label>
+            </div>
+          </div>
+        <% }) %>
+        <button type="submit" class="btn btn-success px-4"><i class="bi bi-check2-circle me-1"></i>Submit Quiz</button>
+      </form>
+<script>
+(function () {
+  const form = document.querySelector('form[action*="quiz"]') || document.querySelector('form');
+  if (!form) return;
+  const radios = Array.from(form.querySelectorAll('input[type="radio"]'));
+  if (!radios.length) return;
+  const groups = [];
+  const seen = new Set();
+  for (const r of radios) {
+    if (seen.has(r.name)) continue;
+    seen.add(r.name);
+    const box = r.closest(".mb-4, .mb-3, .quiz-question, .card, .border, fieldset") || r.parentElement.parentElement;
+    if (box && !groups.includes(box)) groups.push(box);
+  }
+  if (groups.length <= 1) return;
+  const jumpWrap = document.getElementById("quizJumpButtons");
+  const badge = document.getElementById("quizProgressBadge");
+  const submitBtn = form.querySelector('button[type="submit"]');
+  const controls = document.createElement("div");
+  controls.className = "d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 pt-3 border-top";
+  controls.innerHTML = '<div class="d-flex gap-2"><button type="button" class="btn btn-outline-secondary" id="prevQBtn">Previous</button><button type="button" class="btn btn-primary" id="nextQBtn">Next</button></div>';
+  if (submitBtn && submitBtn.parentElement) {
+    submitBtn.parentElement.insertBefore(controls, submitBtn);
+    controls.appendChild(submitBtn);
+  } else {
+    form.appendChild(controls);
+  }
+  const prevBtn = document.getElementById("prevQBtn");
+  const nextBtn = document.getElementById("nextQBtn");
+  let current = 0;
+  const pills = groups.map((_, idx) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = String(idx + 1);
+    btn.className = "btn btn-sm " + (idx === 0 ? "btn-primary" : "btn-outline-secondary");
+    btn.addEventListener("click", () => show(idx));
+    if (jumpWrap) jumpWrap.appendChild(btn);
+    return btn;
+  });
+  function show(idx) {
+    current = Math.max(0, Math.min(groups.length - 1, idx));
+    groups.forEach((g, i) => g.classList.toggle("d-none", i !== current));
+    pills.forEach((p, i) => {
+      p.classList.toggle("btn-primary", i === current);
+      p.classList.toggle("btn-outline-secondary", i !== current);
+    });
+    if (badge) badge.textContent = "Question " + (current + 1) + " of " + groups.length;
+    if (prevBtn) prevBtn.disabled = current === 0;
+    if (nextBtn) nextBtn.disabled = current === groups.length - 1;
+  }
+  prevBtn.addEventListener("click", () => show(current - 1));
+  nextBtn.addEventListener("click", () => show(current + 1));
+  show(0);
+})();
+</script>
+    <% } else { %>
+      <p class="text-muted mb-0">No quiz questions attached to this lesson yet.</p>
+    <% } %>
+  </div>
+</div>
+<%- include('partials/footer') %>

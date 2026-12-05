@@ -1,0 +1,25 @@
+const express = require('express');
+const router = express.Router();
+const { ensureAuthenticated, ensureAdmin } = require('../middleware/authMiddleware');
+const adminController = require('../controllers/adminController');
+
+router.get('/', ensureAuthenticated, ensureAdmin, adminController.showAdminDashboard);
+router.post('/reports/:id/status', ensureAuthenticated, ensureAdmin, adminController.updateReportStatus);
+router.post('/courses', ensureAuthenticated, ensureAdmin, adminController.createCourse);
+router.post('/quizzes', ensureAuthenticated, ensureAdmin, adminController.createQuizQuestion);
+
+
+async function renderCertificateSafe(req, res, next) {
+  try {
+    const db = require('../config/db');
+    const courseId = Number(req.params.id || req.query.courseId || 1);
+    const [rows] = await db.query('SELECT * FROM courses WHERE id = ? LIMIT 1', [courseId]);
+    const course = rows[0] || { id: courseId, title: 'Ethio Cyber Shield Course' };
+    return res.render('certificate', { course, user: (req.session && req.session.user) || req.user || null });
+  } catch (err) {
+    return next(err);
+  }
+}
+router.get(['/courses/:id/certificate', '/courses/:id/certificate/download', '/certificate/:id', '/certificate'], renderCertificateSafe);
+
+module.exports = router;

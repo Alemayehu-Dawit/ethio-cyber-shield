@@ -1,0 +1,100 @@
+<%- include('partials/navbar') %>
+<div class="ecs-hero p-4 p-md-5 mb-4 shadow">
+  <div class="row align-items-center g-4">
+    <div class="col-lg-7">
+      <div class="ecs-hero-pill mb-3">
+        <i class="bi bi-shield-lock-fill text-info"></i>
+        <span><%= t.heroPill %></span>
+      </div>
+      <h1 class="display-6 fw-bold mb-3"><%= t.heroTitle %></h1>
+      <p class="lead mb-4" style="color: #cbd5e1; font-size: 1.05rem;"><%= t.heroSub %></p>
+
+      <form action="/quick-scan" method="POST" class="row g-2">
+        <div class="col-sm-8">
+          <div class="input-group input-group-lg">
+            <span class="input-group-text bg-white border-0"><i class="bi bi-search text-muted"></i></span>
+            <input
+              type="text"
+              name="url"
+              class="form-control border-0"
+              placeholder="<%= t.heroPlaceholder %>"
+              required
+            />
+          </div>
+        </div>
+        <div class="col-sm-4 d-grid">
+          <button type="submit" class="btn btn-info btn-lg fw-semibold text-dark">
+            <i class="bi bi-radar me-1"></i><%= t.scanBtn %>
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="p-4 rounded-4" style="background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.14);">
+        <div class="fw-bold text-info small mb-3"><i class="bi bi-lightning-charge-fill me-1"></i><%= t.checklistTitle %></div>
+        <ul class="list-unstyled mb-0 small d-flex flex-column gap-2" style="color: #e2e8f0;">
+          <li><i class="bi bi-check-circle-fill text-success me-2"></i><%= t.check1 %></li>
+          <li><i class="bi bi-check-circle-fill text-success me-2"></i><%= t.check2 %></li>
+          <li><i class="bi bi-x-circle-fill text-danger me-2"></i><%= t.check3 %></li>
+          <li><i class="bi bi-x-circle-fill text-danger me-2"></i><%= t.check4 %></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-md-6 col-xl-3">
+    <div class="card ecs-card shadow-sm h-100">
+      <div class="card-body p-4 d-flex flex-column">
+        <div class="ecs-feature-icon mb-3" style="background: #dbeafe; color: #1d4ed8;">
+          <i class="bi bi-link-45deg"></i>
+        </div>
+        <h5 class="fw-bold mb-2"><%= t.card1Title %></h5>
+        <p class="text-muted small flex-grow-1 mb-3"><%= t.card1Desc %></p>
+        <a href="/scanner" class="btn btn-outline-primary w-100"><%= t.card1Btn %> &rarr;</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6 col-xl-3">
+    <div class="card ecs-card shadow-sm h-100">
+      <div class="card-body p-4 d-flex flex-column">
+        <div class="ecs-feature-icon mb-3" style="background: #cffafe; color: #0e7490;">
+          <i class="bi bi-chat-dots-fill"></i>
+        </div>
+        <h5 class="fw-bold mb-2"><%= t.card2Title %></h5>
+        <p class="text-muted small flex-grow-1 mb-3"><%= t.card2Desc %></p>
+        <a href="/sms-checker" class="btn btn-outline-primary w-100"><%= t.card2Btn %> &rarr;</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6 col-xl-3">
+    <div class="card ecs-card shadow-sm h-100">
+      <div class="card-body p-4 d-flex flex-column">
+        <div class="ecs-feature-icon mb-3" style="background: #dcfce7; color: #15803d;">
+          <i class="bi bi-mortarboard-fill"></i>
+        </div>
+        <h5 class="fw-bold mb-2"><%= t.card3Title %></h5>
+        <p class="text-muted small flex-grow-1 mb-3"><%= t.card3Desc %></p>
+        <a href="/courses" class="btn btn-outline-primary w-100"><%= t.card3Btn %> &rarr;</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6 col-xl-3">
+    <div class="card ecs-card shadow-sm h-100">
+      <div class="card-body p-4 d-flex flex-column">
+        <div class="ecs-feature-icon mb-3" style="background: #fef3c7; color: #b45309;">
+          <i class="bi bi-megaphone-fill"></i>
+        </div>
+        <h5 class="fw-bold mb-2"><%= t.card4Title %></h5>
+        <p class="text-muted small flex-grow-1 mb-3"><%= t.card4Desc %></p>
+        <a href="/report-scam" class="btn btn-outline-primary w-100"><%= t.card4Btn %> &rarr;</a>
+      </div>
+    </div>
+  </div>
+</div>
+<%- include('partials/footer') %>

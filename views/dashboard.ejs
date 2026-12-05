@@ -1,0 +1,98 @@
+﻿<%- include('partials/navbar') %>
+<%
+  const safeQuizzes = (typeof quizHistory !== 'undefined' && Array.isArray(quizHistory)) ? quizHistory : [];
+  const safeScans = (typeof scanHistory !== 'undefined' && Array.isArray(scanHistory)) ? scanHistory : [];
+  const earnedBadge = safeQuizzes.some((q) => Number(q.score) >= 80);
+%>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h2 class="fw-bold mb-1"><i class="bi bi-speedometer2 text-primary me-2"></i><%= currentUser ? currentUser.name : 'User' %>'s Dashboard</h2>
+    <p class="text-muted mb-0">Track your completed quizzes, URL scans, and Cyber Shield Defender progress.</p>
+  </div>
+  <% if (earnedBadge) { %>
+    <div class="ecs-defender-badge px-3 py-2 d-flex align-items-center gap-3 shadow-sm">
+      <div class="d-flex align-items-center gap-2">
+        <i class="bi bi-award-fill fs-4 text-warning"></i>
+        <div>
+          <div class="fw-bold small">Cyber Shield Defender</div>
+          <div class="text-muted" style="font-size: 0.75rem;">Scored 80%+ on a security quiz</div>
+        </div>
+      </div>
+      <a href="/certificate" class="btn btn-sm btn-warning fw-semibold">Certificate</a>
+    </div>
+  <% } %>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card ecs-card shadow-sm h-100">
+      <div class="card-body p-4">
+        <h5 class="fw-bold mb-3"><i class="bi bi-patch-check-fill text-success me-2"></i>Quiz History</h5>
+        <% if (safeQuizzes.length > 0) { %>
+          <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+              <thead>
+                <tr>
+                  <th>Course</th>
+                  <th>Score</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% safeQuizzes.forEach((q) => { %>
+                  <tr>
+                    <td><%= q.title || ('Course #' + q.course_id) %></td>
+                    <td><strong><%= q.score %>%</strong></td>
+                    <td>
+                      <% if (Number(q.score) >= 80) { %>
+                        <span class="badge bg-success">Passed</span>
+                      <% } else { %>
+                        <span class="badge bg-secondary">Completed</span>
+                      <% } %>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        <% } else { %>
+          <p class="text-muted small mb-2">No quizzes completed yet.</p>
+          <a href="/courses" class="btn btn-sm btn-outline-primary">Browse Courses</a>
+        <% } %>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card ecs-card shadow-sm h-100">
+      <div class="card-body p-4">
+        <h5 class="fw-bold mb-3"><i class="bi bi-search text-info me-2"></i>Recent Link Scans</h5>
+        <% if (safeScans.length > 0) { %>
+          <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+              <thead>
+                <tr>
+                  <th>URL</th>
+                  <th>Risk</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% safeScans.forEach((s) => { %>
+                  <tr class="table-row-clickable" onclick="location.href='/scanner?url=<%= encodeURIComponent(s.url) %>'">
+                    <td class="text-break small"><%= s.url %></td>
+                    <td><span class="badge bg-<%= Number(s.risk_score) >= 7 ? 'danger' : (Number(s.risk_score) >= 4 ? 'warning text-dark' : 'success') %>"><%= s.risk_score %>/10</span></td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        <% } else { %>
+          <p class="text-muted small mb-2">No link scans recorded yet.</p>
+          <a href="/scanner" class="btn btn-sm btn-outline-primary">Scan a Link</a>
+        <% } %>
+      </div>
+    </div>
+  </div>
+</div>
+<%- include('partials/footer') %>
