@@ -18,10 +18,8 @@ const reportRoutes = require('./routes/reportRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 
 const app = express();
-const express = require('express');
-const app = express();
-
 app.set('trust proxy', 1);
+
 const PORT = Number(process.env.PORT) || 3000;
 
 app.set('view engine', 'ejs');
@@ -109,6 +107,25 @@ app.get('/lang/:locale', (req, res) => {
   res.redirect(backUrl);
 });
 
+async function renderCertificateSafe(req, res, next) {
+  try {
+    const courseId = Number(req.params.id || req.query.courseId || 1);
+    const [rows] = await pool.query('SELECT * FROM courses WHERE id = ? LIMIT 1', [courseId]);
+    const course = rows[0] || { id: courseId, title: 'Ethio Cyber Shield Course' };
+    return res.render('certificate', {
+      course,
+      user: (req.session && req.session.user) || req.user || null
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+app.get(
+  ['/courses/:id/certificate', '/courses/:id/certificate/download', '/certificate/:id', '/certificate'],
+  renderCertificateSafe
+);
+
 app.use('/', indexRoutes);
 app.use('/', authRoutes);
 app.use('/courses', courseRoutes);
@@ -144,42 +161,3 @@ pool.query('SELECT 1')
   .catch((err) => {
     console.error('Database connection failed. Check .env and MySQL service:', err.message);
   });
-
-
-app.get(['/courses/:id/certificate', '/certificate/:id', '/courses/:id/certificate/download'], async (req, res, next) => {
-  try {
-    const db = require('./config/db');
-    const [rows] = await db.query('SELECT * FROM courses WHERE id = ? LIMIT 1', [req.params.id]);
-    const course = rows[0] || { id: req.params.id, title: 'Ethio Cyber Shield Course' };
-    res.render('certificate', { course, user: req.session?.user || req.user || null });
-  } catch (err) { next(err); }
-});
-
-
-async function renderCertificateSafe(req, res, next) {
-  try {
-    const db = require('./config/db');
-    const courseId = Number(req.params.id || req.query.courseId || 1);
-    const [rows] = await db.query('SELECT * FROM courses WHERE id = ? LIMIT 1', [courseId]);
-    const course = rows[0] || { id: courseId, title: 'Ethio Cyber Shield Course' };
-    return res.render('certificate', { course, user: (req.session && req.session.user) || req.user || null });
-  } catch (err) {
-    return next(err);
-  }
-}
-app.get(['/courses/:id/certificate', '/courses/:id/certificate/download', '/certificate/:id', '/certificate'], renderCertificateSafe);
-if (process.env.NODE_ENV === 'production') {
-  app.set('trust proxy', 1);
-}
-
-app.use(session({
-  secret: process.env.SESSION_SECRET || 'dev-secret-change-in-prod',
-  resave: false,
-  saveUninitialized: false,
-  cookie: {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
-    maxAge: 1000 * 60 * 60 * 24
-  }
-}));
