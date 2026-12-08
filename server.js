@@ -72,7 +72,6 @@ app.use('/sms-checker', scanLimiter);
 app.use('/login', authLimiter);
 app.use('/register', authLimiter);
 
-// Session-backed Synchronizer CSRF token + template locals
 app.use((req, res, next) => {
   if (!req.session.csrfToken) {
     req.session.csrfToken = crypto.randomBytes(24).toString('hex');
@@ -85,7 +84,6 @@ app.use((req, res, next) => {
   next();
 });
 
-// Verify CSRF token on state-changing requests
 app.use((req, res, next) => {
   if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
     return next();
