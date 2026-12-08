@@ -44,11 +44,30 @@ async function getCourseDetail(req, res, next) {
       console.warn('getCourseDetail quizzes query skipped/failed:', quizErr.message);
     }
 
+    let quizResult = null;
+    try {
+      const userId = req.session && req.session.user && req.session.user.id;
+      if (userId && quizzes.length > 0) {
+        const quizIds = quizzes.map((q) => q.id);
+        const placeholders = quizIds.map(() => '?').join(', ');
+        const [resultRows] = await pool.query(
+          `SELECT * FROM quiz_results WHERE user_id = ? AND quiz_id IN (${placeholders}) ORDER BY id DESC LIMIT 1`,
+          [userId, ...quizIds]
+        );
+        if (resultRows && resultRows.length > 0) {
+          quizResult = resultRows[0];
+        }
+      }
+    } catch (resultErr) {
+      console.warn('getCourseDetail quizResult lookup skipped/failed:', resultErr.message);
+    }
+
     const course = rows[0];
     return res.render('course-detail', {
       title: course.title || 'Course Details',
       course,
-      quizzes
+      quizzes,
+      quizResult
     });
   } catch (err) {
     console.error('getCourseDetail error:', err);
