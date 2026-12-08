@@ -3,8 +3,14 @@
 function normalizeOptions(rawOptions, row) {
   if (Array.isArray(rawOptions)) {
     return rawOptions.map((item, idx) => ({
-      key: typeof item === 'object' && item !== null ? (item.key || item.id || String.fromCharCode(65 + idx)) : String.fromCharCode(65 + idx),
-      label: typeof item === 'object' && item !== null ? (item.label || item.text || '') : String(item)
+      key:
+        typeof item === 'object' && item !== null
+          ? item.key || item.id || String.fromCharCode(65 + idx)
+          : String.fromCharCode(65 + idx),
+      label:
+        typeof item === 'object' && item !== null
+          ? item.label || item.text || ''
+          : String(item)
     }));
   }
 
@@ -21,7 +27,7 @@ function normalizeOptions(rawOptions, row) {
         }));
       }
     } catch (_) {
-      // Not valid JSON; fall back to column check below
+      // Fall through to column check
     }
   }
 
@@ -32,7 +38,9 @@ function normalizeOptions(rawOptions, row) {
     { key: 'D', label: row.option_d ?? row.optionD ?? row.choice_d }
   ];
 
-  return candidates.filter((opt) => opt.label !== undefined && opt.label !== null && String(opt.label).trim() !== '');
+  return candidates.filter(
+    (opt) => opt.label !== undefined && opt.label !== null && String(opt.label).trim() !== ''
+  );
 }
 
 async function listCourses(req, res, next) {
@@ -130,32 +138,23 @@ async function getQuiz(req, res, next) {
       });
     }
 
-    let rawQuestions = [];
-    try {
-      const [qRows] = await pool.query(
-        'SELECT * FROM quiz_questions WHERE quiz_id = ? ORDER BY id ASC',
-        [quizId]
-      );
-      rawQuestions = Array.isArray(qRows) ? qRows : [];
-    } catch (qErr) {
-      console.error('getQuiz questions query failed:', qErr);
-      return next(qErr);
-    }
+    const [qRows] = await pool.query(
+      'SELECT * FROM quiz_questions WHERE quiz_id = ? ORDER BY id ASC',
+      [quizId]
+    );
+    const rawQuestions = Array.isArray(qRows) ? qRows : [];
 
-    const questions = rawQuestions.map((row) => {
-      const questionText =
-        row.question_text || row.question || row.prompt || row.title || '';
-      const rawOpts = row.options ?? row.options_json ?? row.choices ?? null;
-      return {
-        ...row,
-        questionText,
-        normalizedOptions: normalizeOptions(rawOpts, row)
-      };
-    });
+    const questions = rawQuestions.map((row) => ({
+      ...row,
+      questionText: row.question_text || row.question || row.prompt || row.title || '',
+      normalizedOptions: normalizeOptions(row.options ?? row.options_json ?? row.choices ?? null, row)
+    }));
 
     const quiz = quizzes[0];
     const csrfToken =
-      typeof req.csrfToken === 'function' ? req.csrfToken() : (res.locals.csrfToken || '');
+      typeof req.csrfToken === 'function'
+        ? req.csrfToken()
+        : (res.locals && res.locals.csrfToken) || '';
 
     return res.render('quiz', {
       title: quiz.title || 'Quiz',
