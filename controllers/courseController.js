@@ -4,6 +4,7 @@ async function listCourses(req, res, next) {
   try {
     const [courses] = await pool.query('SELECT * FROM courses ORDER BY id ASC');
     return res.render('courses', {
+      title: 'Courses',
       courses: Array.isArray(courses) ? courses : []
     });
   } catch (err) {
@@ -43,8 +44,10 @@ async function getCourseDetail(req, res, next) {
       console.warn('getCourseDetail quizzes query skipped/failed:', quizErr.message);
     }
 
+    const course = rows[0];
     return res.render('course-detail', {
-      course: rows[0],
+      title: course.title || 'Course Details',
+      course,
       quizzes
     });
   } catch (err) {
@@ -78,8 +81,10 @@ async function getQuiz(req, res, next) {
       [quizId]
     );
 
+    const quiz = quizzes[0];
     return res.render('quiz', {
-      quiz: quizzes[0],
+      title: quiz.title || 'Quiz',
+      quiz,
       questions: Array.isArray(questions) ? questions : []
     });
   } catch (err) {
@@ -141,6 +146,7 @@ async function submitQuiz(req, res, next) {
     );
 
     return res.render('quiz-result', {
+      title: 'Quiz Result',
       quizId,
       score,
       correctCount,
