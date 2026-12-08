@@ -23,7 +23,10 @@ async function getCourseDetail(req, res, next) {
       });
     }
 
-    const [quizzes] = await pool.query('SELECT * FROM quizzes WHERE course_id = ? ORDER BY id ASC', [courseId]);
+    const [quizzes] = await pool.query(
+      'SELECT * FROM quizzes WHERE course_id = ? ORDER BY id ASC',
+      [courseId]
+    );
     return res.render('course-detail', {
       course: rows[0],
       quizzes
