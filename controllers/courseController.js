@@ -4,9 +4,10 @@ async function listCourses(req, res, next) {
   try {
     const [courses] = await pool.query('SELECT * FROM courses ORDER BY id ASC');
     return res.render('courses', {
-      courses
+      courses: Array.isArray(courses) ? courses : []
     });
   } catch (err) {
+    console.error('listCourses error:', err);
     return next(err);
   }
 }
@@ -14,6 +15,14 @@ async function listCourses(req, res, next) {
 async function getCourseDetail(req, res, next) {
   try {
     const courseId = Number(req.params.id || req.params.courseId);
+    if (!Number.isInteger(courseId) || courseId <= 0) {
+      return res.status(400).render('error', {
+        title: 'Invalid Course',
+        statusCode: 400,
+        message: 'Invalid course ID.'
+      });
+    }
+
     const [rows] = await pool.query('SELECT * FROM courses WHERE id = ? LIMIT 1', [courseId]);
     if (!rows.length) {
       return res.status(404).render('error', {
@@ -23,15 +32,23 @@ async function getCourseDetail(req, res, next) {
       });
     }
 
-    const [quizzes] = await pool.query(
-      'SELECT * FROM quizzes WHERE course_id = ? ORDER BY id ASC',
-      [courseId]
-    );
+    let quizzes = [];
+    try {
+      const [quizRows] = await pool.query(
+        'SELECT * FROM quizzes WHERE course_id = ? ORDER BY id ASC',
+        [courseId]
+      );
+      quizzes = Array.isArray(quizRows) ? quizRows : [];
+    } catch (quizErr) {
+      console.warn('getCourseDetail quizzes query skipped/failed:', quizErr.message);
+    }
+
     return res.render('course-detail', {
       course: rows[0],
       quizzes
     });
   } catch (err) {
+    console.error('getCourseDetail error:', err);
     return next(err);
   }
 }
@@ -39,6 +56,14 @@ async function getCourseDetail(req, res, next) {
 async function getQuiz(req, res, next) {
   try {
     const quizId = Number(req.params.quizId || req.params.id);
+    if (!Number.isInteger(quizId) || quizId <= 0) {
+      return res.status(400).render('error', {
+        title: 'Invalid Quiz',
+        statusCode: 400,
+        message: 'Invalid quiz ID.'
+      });
+    }
+
     const [quizzes] = await pool.query('SELECT * FROM quizzes WHERE id = ? LIMIT 1', [quizId]);
     if (!quizzes.length) {
       return res.status(404).render('error', {
@@ -55,9 +80,10 @@ async function getQuiz(req, res, next) {
 
     return res.render('quiz', {
       quiz: quizzes[0],
-      questions
+      questions: Array.isArray(questions) ? questions : []
     });
   } catch (err) {
+    console.error('getQuiz error:', err);
     return next(err);
   }
 }
@@ -70,7 +96,7 @@ async function submitQuiz(req, res, next) {
     }
 
     const quizId = Number(req.params.quizId || req.params.id || req.body.quiz_id);
-    if (!quizId) {
+    if (!Number.isInteger(quizId) || quizId <= 0) {
       return res.status(400).render('error', {
         title: 'Invalid Quiz',
         statusCode: 400,
@@ -121,6 +147,7 @@ async function submitQuiz(req, res, next) {
       totalQuestions: questions.length
     });
   } catch (err) {
+    console.error('submitQuiz error:', err);
     return next(err);
   }
 }
