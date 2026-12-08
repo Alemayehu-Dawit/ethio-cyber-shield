@@ -16,4 +16,12 @@ const pool = mysql.createPool({
   ...(useSsl ? { ssl: { minVersion: 'TLSv1.2', rejectUnauthorized: true } } : {})
 });
 
+pool.query('SELECT 1')
+  .then(() => {
+    console.log('MySQL connected successfully.');
+  })
+  .catch((err) => {
+    console.error('Database connection failed. Check .env and MySQL service:', err.code || '', err.message);
+  });
+
 module.exports = pool;
