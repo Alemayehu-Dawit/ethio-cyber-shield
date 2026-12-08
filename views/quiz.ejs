@@ -1,32 +1,78 @@
 <%- include('partials/navbar') %>
-<h2 class="fw-bold mb-1"><%= course.title %> — Quiz</h2>
-<p class="text-muted mb-4">Choose the safest answer for each question.</p>
 
-<% if (summary) { %>
-  <div class="alert alert-info">
-    <strong>Your Score:</strong> <%= summary.correctCount %> out of <%= summary.total %> (<%= summary.percentage %>%)
+<% const tr = (typeof t !== 'undefined' && t) ? t : {}; %>
+<% const qz = (typeof quiz !== 'undefined' && quiz) ? quiz : {}; %>
+<% const qList = (typeof questions !== 'undefined' && Array.isArray(questions)) ? questions : []; %>
+<% const token = (typeof csrfToken !== 'undefined' && csrfToken) ? csrfToken : ((typeof locals !== 'undefined' && locals.csrfToken) ? locals.csrfToken : ''); %>
+
+<div class="mb-3">
+  <a href="/courses" class="btn btn-sm btn-outline-secondary">
+    <i class="bi bi-arrow-left me-1"></i><%= tr.backToCourses || 'Back to Courses' %>
+  </a>
+</div>
+
+<div class="card shadow-sm mb-4">
+  <div class="card-body p-4">
+    <h1 class="h3 fw-bold mb-1"><%= qz.title || ('Quiz #' + (qz.id || '')) %></h1>
+    <% if (qz.description) { %>
+      <p class="text-muted mb-0"><%= qz.description %></p>
+    <% } %>
   </div>
+</div>
+
+<% if (qList.length === 0) { %>
+  <div class="alert alert-info">
+    <%= tr.noQuestions || 'No questions found for this quiz yet.' %>
+  </div>
+<% } else { %>
+  <form action="/courses/quiz/<%= qz.id %>/submit" method="POST" class="card shadow-sm">
+    <div class="card-body p-4">
+      <% if (token) { %>
+        <input type="hidden" name="_csrf" value="<%= token %>" />
+      <% } %>
+      <input type="hidden" name="quiz_id" value="<%= qz.id %>" />
+
+      <% qList.forEach(function(item, index) { %>
+        <% const opts = Array.isArray(item.normalizedOptions) ? item.normalizedOptions : []; %>
+        <div class="mb-4 pb-3 border-bottom">
+          <p class="fw-semibold mb-2">
+            <%= (index + 1) %>. <%= item.questionText || item.question_text || item.question || '' %>
+          </p>
+          <% if (opts.length > 0) { %>
+            <% opts.forEach(function(opt, oIdx) { %>
+              <% const optVal = opt.key || String(oIdx); %>
+              <% const inputId = 'q_' + item.id + '_opt_' + oIdx; %>
+              <div class="form-check mb-2">
+                <input
+                  class="form-check-input"
+                  type="radio"
+                  name="answers[q_<%= item.id %>]"
+                  id="<%= inputId %>"
+                  value="<%= optVal %>"
+                  required
+                />
+                <label class="form-check-label" for="<%= inputId %>">
+                  <%= opt.label %>
+                </label>
+              </div>
+            <% }); %>
+          <% } else { %>
+            <input
+              type="text"
+              class="form-control"
+              name="answers[q_<%= item.id %>]"
+              placeholder="<%= tr.yourAnswer || 'Type your answer' %>"
+              required
+            />
+          <% } %>
+        </div>
+      <% }); %>
+
+      <button type="submit" class="btn btn-primary">
+        <i class="bi bi-check-circle me-1"></i><%= tr.submitQuiz || 'Submit Quiz' %>
+      </button>
+    </div>
+  </form>
 <% } %>
 
-<form action="/courses/<%= course.id %>/quiz" method="POST">
-  <% questions.forEach((q, idx) => { %>
-    <div class="card border-0 shadow-sm mb-3">
-      <div class="card-body">
-        <h6 class="fw-bold"><%= idx + 1 %>. <%= q.question_text %></h6>
-        <% ['A', 'B', 'C', 'D'].forEach((letter) => {
-          const text = q['option_' + letter.toLowerCase()];
-        %>
-          <div class="form-check mt-2">
-            <input class="form-check-input" type="radio" name="q_<%= q.id %>" id="q<%= q.id %>_<%= letter %>" value="<%= letter %>" required />
-            <label class="form-check-label" for="q<%= q.id %>_<%= letter %>">
-              <strong><%= letter %>.</strong> <%= text %>
-            </label>
-          </div>
-        <% }) %>
-      </div>
-    </div>
-  <% }) %>
-  <button type="submit" class="btn btn-primary">Submit Quiz</button>
-  <a href="/courses" class="btn btn-outline-secondary ms-2">Back to Courses</a>
-</form>
 <%- include('partials/footer') %>
