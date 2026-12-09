@@ -4,6 +4,7 @@
 <% const c = (typeof course !== 'undefined' && course) ? course : {}; %>
 <% const courseQuizzes = (typeof quizzes !== 'undefined' && Array.isArray(quizzes)) ? quizzes : []; %>
 <% const latestResult = (typeof quizResult !== 'undefined' && quizResult) ? quizResult : null; %>
+<% const targetCourseId = c.id || 1; %>
 
 <div class="mb-3">
   <a href="/courses" class="btn btn-sm btn-outline-secondary">
@@ -28,11 +29,9 @@
         <strong><i class="bi bi-award me-1"></i><%= tr.latestQuizScore || 'Latest Quiz Score:' %></strong>
         <span class="ms-1 fw-bold"><%= latestResult.score %>%</span>
       </div>
-      <% if (latestResult.quiz_id) { %>
-        <a href="/courses/quiz/<%= latestResult.quiz_id %>" class="btn btn-sm btn-outline-dark">
-          <%= tr.retakeQuiz || 'Retake Quiz' %>
-        </a>
-      <% } %>
+      <a href="/courses/<%= targetCourseId %>/quiz" class="btn btn-sm btn-outline-dark">
+        <%= tr.retakeQuiz || 'Retake Quiz' %>
+      </a>
     </div>
   </div>
 <% } %>
@@ -54,7 +53,7 @@
                 <small class="text-muted"><%= q.description %></small>
               <% } %>
             </div>
-            <a href="/courses/quiz/<%= q.id %>" class="btn btn-primary btn-sm">
+            <a href="/courses/<%= targetCourseId %>/quiz" class="btn btn-primary btn-sm">
               <i class="bi bi-play-fill me-1"></i><%= tr.startQuiz || 'Start Quiz' %>
             </a>
           </div>

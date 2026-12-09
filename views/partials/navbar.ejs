@@ -26,19 +26,19 @@
           <a class="nav-link" href="/courses"><%= navT.navCourses || 'Courses' %></a>
         </li>
         <li class="nav-item">
-          <a class="nav-link" href="/scan-url"><%= navT.navUrlScan || 'URL Scan' %></a>
+          <a class="nav-link" href="/scanner"><%= navT.navUrlScan || 'URL Scan' %></a>
         </li>
         <li class="nav-item">
-          <a class="nav-link" href="/scan-sms"><%= navT.navSmsCheck || 'SMS Check' %></a>
+          <a class="nav-link" href="/sms-checker"><%= navT.navSmsCheck || 'SMS Check' %></a>
         </li>
         <li class="nav-item">
-          <a class="nav-link" href="/reports"><%= navT.navReports || 'Scam Reports' %></a>
+          <a class="nav-link" href="/report-scam"><%= navT.navReports || 'Scam Reports' %></a>
         </li>
       </ul>
       <div class="d-flex gap-2">
-        <a class="btn btn-sm <%= activeLang === 'en' ? 'btn-light text-dark fw-semibold' : 'btn-outline-light' %>" href="?lang=en">EN</a>
-        <a class="btn btn-sm <%= activeLang === 'am' ? 'btn-light text-dark fw-semibold' : 'btn-outline-light' %>" href="?lang=am">አማ</a>
-        <a class="btn btn-sm <%= activeLang === 'om' ? 'btn-light text-dark fw-semibold' : 'btn-outline-light' %>" href="?lang=om">OM</a>
+        <a class="btn btn-sm <%= activeLang === 'en' ? 'btn-light text-dark fw-semibold' : 'btn-outline-light' %>" href="/lang/en">EN</a>
+        <a class="btn btn-sm <%= activeLang === 'am' ? 'btn-light text-dark fw-semibold' : 'btn-outline-light' %>" href="/lang/am">አማ</a>
+        <a class="btn btn-sm <%= activeLang === 'om' ? 'btn-light text-dark fw-semibold' : 'btn-outline-light' %>" href="/lang/om">OM</a>
       </div>
     </div>
   </div>

@@ -1,6 +1,7 @@
 ﻿const pool = require('../config/db');
+const { getTranslations } = require('../utils/i18n');
 
-const TRANSLATIONS = {
+const FALLBACK_TRANSLATIONS = {
   en: {
     brand: 'Ethio Cyber Shield',
     navHome: 'Home',
@@ -8,8 +9,6 @@ const TRANSLATIONS = {
     navUrlScan: 'URL Scan',
     navSmsCheck: 'SMS Check',
     navReports: 'Scam Reports',
-    coursesHeading: 'Cybersecurity Learning Hub',
-    coursesSub: 'Practical lessons on avoiding Telebirr/CBE Birr scams, phishing links, and account takeover.',
     backToCourses: 'Back to Courses',
     courseDetails: 'Course Details',
     latestQuizScore: 'Latest Quiz Score:',
@@ -28,8 +27,6 @@ const TRANSLATIONS = {
     navUrlScan: 'ሊንክ ፍተሻ',
     navSmsCheck: 'ኤስኤምኤስ ፍተሻ',
     navReports: 'የማጭበርበር ሪፖርት',
-    coursesHeading: 'የሳይበር ደህንነት ትምህርት ማዕከል',
-    coursesSub: 'የቴሌብር እና የሲቢኢ ብር ማጭበርበሮችን፣ የማስገር ሊንኮችን እና የአካውንት ስርቆትን ለመከላከል የሚረዱ ትምህርቶች።',
     backToCourses: 'ወደ ትምህርቶች ተመለስ',
     courseDetails: 'የትምህርት ዝርዝር',
     latestQuizScore: 'የቅርብ ጊዜ የጥያቄ ውጤት:',
@@ -48,8 +45,6 @@ const TRANSLATIONS = {
     navUrlScan: 'Qorannoo Liinkii',
     navSmsCheck: 'Qorannoo SMS',
     navReports: 'Gabaasa Gowwoomsaa',
-    coursesHeading: 'Wiirtuu Barnoota Nageenya Saayiberii',
-    coursesSub: 'Gowwoomsa Telebirrii fi CBE Birrii, liinkiiwwan sobaa fi fudhannaa herrega of eeguuf barnoota bu’a qabeessa.',
     backToCourses: 'Gara Koorsiiwwaniitti Deebi’i',
     courseDetails: 'Bal’ina Koorsii',
     latestQuizScore: 'Bu’aa Qormaata Dhihoo:',
@@ -63,7 +58,7 @@ const TRANSLATIONS = {
   }
 };
 
-function applyLanguage(req, res) {
+function resolveLangAndT(req, res) {
   const allowed = ['en', 'am', 'om'];
   let lang = 'en';
 
@@ -71,20 +66,27 @@ function applyLanguage(req, res) {
     const qLang = req.query.lang.trim().toLowerCase();
     if (allowed.includes(qLang)) {
       lang = qLang;
-      if (req.session) {
-        req.session.lang = lang;
-      }
-      if (typeof res.cookie === 'function') {
-        res.cookie('lang', lang, { maxAge: 30 * 24 * 60 * 60 * 1000, httpOnly: false });
-      }
+      if (req.session) req.session.lang = lang;
     }
   } else if (req.session && allowed.includes(String(req.session.lang || '').toLowerCase())) {
     lang = String(req.session.lang).toLowerCase();
-  } else if (req.cookies && allowed.includes(String(req.cookies.lang || '').toLowerCase())) {
-    lang = String(req.cookies.lang).toLowerCase();
+  } else if (res.locals && allowed.includes(String(res.locals.lang || '').toLowerCase())) {
+    lang = String(res.locals.lang).toLowerCase();
   }
 
-  const t = TRANSLATIONS[lang] || TRANSLATIONS.en;
+  let baseT = {};
+  try {
+    baseT = typeof getTranslations === 'function' ? getTranslations(lang) : {};
+  } catch (_) {
+    baseT = {};
+  }
+
+  const t = {
+    ...(FALLBACK_TRANSLATIONS[lang] || FALLBACK_TRANSLATIONS.en),
+    ...(baseT && typeof baseT === 'object' ? baseT : {}),
+    ...(res.locals && res.locals.t && typeof res.locals.t === 'object' ? res.locals.t : {})
+  };
+
   res.locals.lang = lang;
   res.locals.t = t;
   return { lang, t };
@@ -149,7 +151,7 @@ function deduplicateCourses(rows) {
 
 async function listCourses(req, res, next) {
   try {
-    const { lang, t } = applyLanguage(req, res);
+    const { lang, t } = resolveLangAndT(req, res);
     const [rows] = await pool.query('SELECT * FROM courses ORDER BY id ASC');
     const courses = deduplicateCourses(rows);
     return res.render('courses', {
@@ -166,7 +168,7 @@ async function listCourses(req, res, next) {
 
 async function getCourseDetail(req, res, next) {
   try {
-    const { lang, t } = applyLanguage(req, res);
+    const { lang, t } = resolveLangAndT(req, res);
     const courseId = Number(req.params.id || req.params.courseId);
     if (!Number.isInteger(courseId) || courseId <= 0) {
       return res.status(400).render('error', {
@@ -235,9 +237,9 @@ async function getCourseDetail(req, res, next) {
 
 async function getQuiz(req, res, next) {
   try {
-    const { lang, t } = applyLanguage(req, res);
-    const quizId = Number(req.params.quizId || req.params.id);
-    if (!Number.isInteger(quizId) || quizId <= 0) {
+    const { lang, t } = resolveLangAndT(req, res);
+    const paramId = Number(req.params.quizId || req.params.id);
+    if (!Number.isInteger(paramId) || paramId <= 0) {
       return res.status(400).render('error', {
         title: 'Invalid Quiz',
         statusCode: 400,
@@ -247,7 +249,14 @@ async function getQuiz(req, res, next) {
       });
     }
 
-    const [quizzes] = await pool.query('SELECT * FROM quizzes WHERE id = ? LIMIT 1', [quizId]);
+    // Try matching by course_id first (for /courses/:id/quiz), then fall back to quizzes.id
+    let [quizzes] = await pool.query(
+      'SELECT * FROM quizzes WHERE course_id = ? ORDER BY id ASC LIMIT 1',
+      [paramId]
+    );
+    if (!quizzes.length) {
+      [quizzes] = await pool.query('SELECT * FROM quizzes WHERE id = ? LIMIT 1', [paramId]);
+    }
     if (!quizzes.length) {
       return res.status(404).render('error', {
         title: 'Quiz Not Found',
@@ -258,9 +267,10 @@ async function getQuiz(req, res, next) {
       });
     }
 
+    const quiz = quizzes[0];
     const [qRows] = await pool.query(
       'SELECT * FROM quiz_questions WHERE quiz_id = ? ORDER BY id ASC',
-      [quizId]
+      [quiz.id]
     );
     const rawQuestions = Array.isArray(qRows) ? qRows : [];
 
@@ -270,7 +280,6 @@ async function getQuiz(req, res, next) {
       normalizedOptions: normalizeOptions(row.options ?? row.options_json ?? row.choices ?? null, row)
     }));
 
-    const quiz = quizzes[0];
     const csrfToken =
       typeof req.csrfToken === 'function'
         ? req.csrfToken()
@@ -292,14 +301,14 @@ async function getQuiz(req, res, next) {
 
 async function submitQuiz(req, res, next) {
   try {
-    const { lang, t } = applyLanguage(req, res);
+    const { lang, t } = resolveLangAndT(req, res);
     const userId = req.session && req.session.user && req.session.user.id;
     if (!userId) {
       return res.redirect('/login');
     }
 
-    const quizId = Number(req.params.quizId || req.params.id || req.body.quiz_id);
-    if (!Number.isInteger(quizId) || quizId <= 0) {
+    const rawId = Number(req.params.quizId || req.params.id || req.body.quiz_id);
+    if (!Number.isInteger(rawId) || rawId <= 0) {
       return res.status(400).render('error', {
         title: 'Invalid Quiz',
         statusCode: 400,
@@ -307,6 +316,15 @@ async function submitQuiz(req, res, next) {
         lang,
         t
       });
+    }
+
+    let quizId = rawId;
+    const [byCourse] = await pool.query(
+      'SELECT id FROM quizzes WHERE course_id = ? ORDER BY id ASC LIMIT 1',
+      [rawId]
+    );
+    if (byCourse.length > 0 && req.originalUrl && req.originalUrl.includes('/courses/') && !req.originalUrl.includes('/quiz/')) {
+      quizId = byCourse[0].id;
     }
 
     const [questions] = await pool.query(
