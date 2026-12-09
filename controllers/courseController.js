@@ -1,5 +1,95 @@
 ﻿const pool = require('../config/db');
 
+const TRANSLATIONS = {
+  en: {
+    brand: 'Ethio Cyber Shield',
+    navHome: 'Home',
+    navCourses: 'Courses',
+    navUrlScan: 'URL Scan',
+    navSmsCheck: 'SMS Check',
+    navReports: 'Scam Reports',
+    coursesHeading: 'Cybersecurity Learning Hub',
+    coursesSub: 'Practical lessons on avoiding Telebirr/CBE Birr scams, phishing links, and account takeover.',
+    backToCourses: 'Back to Courses',
+    courseDetails: 'Course Details',
+    latestQuizScore: 'Latest Quiz Score:',
+    retakeQuiz: 'Retake Quiz',
+    quizzesTitle: 'Course Quizzes',
+    noQuizzes: 'No quizzes available for this course yet.',
+    startQuiz: 'Start Quiz',
+    noQuestions: 'No questions found for this quiz yet.',
+    yourAnswer: 'Type your answer',
+    submitQuiz: 'Submit Quiz'
+  },
+  am: {
+    brand: 'ኢትዮ ሳይበር ሺልድ',
+    navHome: 'መነሻ',
+    navCourses: 'ትምህርቶች',
+    navUrlScan: 'ሊንክ ፍተሻ',
+    navSmsCheck: 'ኤስኤምኤስ ፍተሻ',
+    navReports: 'የማጭበርበር ሪፖርት',
+    coursesHeading: 'የሳይበር ደህንነት ትምህርት ማዕከል',
+    coursesSub: 'የቴሌብር እና የሲቢኢ ብር ማጭበርበሮችን፣ የማስገር ሊንኮችን እና የአካውንት ስርቆትን ለመከላከል የሚረዱ ትምህርቶች።',
+    backToCourses: 'ወደ ትምህርቶች ተመለስ',
+    courseDetails: 'የትምህርት ዝርዝር',
+    latestQuizScore: 'የቅርብ ጊዜ የጥያቄ ውጤት:',
+    retakeQuiz: 'ጥያቄውን እንደገና ስራ',
+    quizzesTitle: 'የትምህርት ጥያቄዎች',
+    noQuizzes: 'ለዚህ ትምህርት እስካሁን ጥያቄዎች አልተዘጋጁም።',
+    startQuiz: 'ጥያቄ ጀምር',
+    noQuestions: 'ለዚህ ጥያቄ እስካሁን ጥያቄዎች አልተገኙም።',
+    yourAnswer: 'መልስዎን ያስገቡ',
+    submitQuiz: 'ጥያቄውን አስገባ'
+  },
+  om: {
+    brand: 'Ityoo Saayiber Shiildi',
+    navHome: 'Mana',
+    navCourses: 'Koorsiiwwan',
+    navUrlScan: 'Qorannoo Liinkii',
+    navSmsCheck: 'Qorannoo SMS',
+    navReports: 'Gabaasa Gowwoomsaa',
+    coursesHeading: 'Wiirtuu Barnoota Nageenya Saayiberii',
+    coursesSub: 'Gowwoomsa Telebirrii fi CBE Birrii, liinkiiwwan sobaa fi fudhannaa herrega of eeguuf barnoota bu’a qabeessa.',
+    backToCourses: 'Gara Koorsiiwwaniitti Deebi’i',
+    courseDetails: 'Bal’ina Koorsii',
+    latestQuizScore: 'Bu’aa Qormaata Dhihoo:',
+    retakeQuiz: 'Qormaata Irra Deebi’i',
+    quizzesTitle: 'Qormaata Koorsii',
+    noQuizzes: 'Koorsii kanaaf qormaanni hin qophoofne.',
+    startQuiz: 'Qormaata Jalqabi',
+    noQuestions: 'Qormaata kanaaf gaaffiin hin argamne.',
+    yourAnswer: 'Deebii keessan barreessaa',
+    submitQuiz: 'Qormaata Galchi'
+  }
+};
+
+function applyLanguage(req, res) {
+  const allowed = ['en', 'am', 'om'];
+  let lang = 'en';
+
+  if (req.query && typeof req.query.lang === 'string') {
+    const qLang = req.query.lang.trim().toLowerCase();
+    if (allowed.includes(qLang)) {
+      lang = qLang;
+      if (req.session) {
+        req.session.lang = lang;
+      }
+      if (typeof res.cookie === 'function') {
+        res.cookie('lang', lang, { maxAge: 30 * 24 * 60 * 60 * 1000, httpOnly: false });
+      }
+    }
+  } else if (req.session && allowed.includes(String(req.session.lang || '').toLowerCase())) {
+    lang = String(req.session.lang).toLowerCase();
+  } else if (req.cookies && allowed.includes(String(req.cookies.lang || '').toLowerCase())) {
+    lang = String(req.cookies.lang).toLowerCase();
+  }
+
+  const t = TRANSLATIONS[lang] || TRANSLATIONS.en;
+  res.locals.lang = lang;
+  res.locals.t = t;
+  return { lang, t };
+}
+
 function normalizeOptions(rawOptions, row) {
   if (Array.isArray(rawOptions)) {
     return rawOptions.map((item, idx) => ({
@@ -27,7 +117,7 @@ function normalizeOptions(rawOptions, row) {
         }));
       }
     } catch (_) {
-      // Fall through to column check
+      // Fall through to flat column check
     }
   }
 
@@ -43,12 +133,30 @@ function normalizeOptions(rawOptions, row) {
   );
 }
 
+function deduplicateCourses(rows) {
+  if (!Array.isArray(rows)) return [];
+  const seen = new Set();
+  return rows.filter((course) => {
+    const key = String(course.title || course.id || '')
+      .trim()
+      .toLowerCase();
+    if (!key) return true;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 async function listCourses(req, res, next) {
   try {
-    const [courses] = await pool.query('SELECT * FROM courses ORDER BY id ASC');
+    const { lang, t } = applyLanguage(req, res);
+    const [rows] = await pool.query('SELECT * FROM courses ORDER BY id ASC');
+    const courses = deduplicateCourses(rows);
     return res.render('courses', {
-      title: 'Courses',
-      courses: Array.isArray(courses) ? courses : []
+      title: t.navCourses || 'Courses',
+      lang,
+      t,
+      courses
     });
   } catch (err) {
     console.error('listCourses error:', err);
@@ -58,12 +166,15 @@ async function listCourses(req, res, next) {
 
 async function getCourseDetail(req, res, next) {
   try {
+    const { lang, t } = applyLanguage(req, res);
     const courseId = Number(req.params.id || req.params.courseId);
     if (!Number.isInteger(courseId) || courseId <= 0) {
       return res.status(400).render('error', {
         title: 'Invalid Course',
         statusCode: 400,
-        message: 'Invalid course ID.'
+        message: 'Invalid course ID.',
+        lang,
+        t
       });
     }
 
@@ -72,7 +183,9 @@ async function getCourseDetail(req, res, next) {
       return res.status(404).render('error', {
         title: 'Course Not Found',
         statusCode: 404,
-        message: 'The requested course could not be found.'
+        message: 'The requested course could not be found.',
+        lang,
+        t
       });
     }
 
@@ -107,7 +220,9 @@ async function getCourseDetail(req, res, next) {
 
     const course = rows[0];
     return res.render('course-detail', {
-      title: course.title || 'Course Details',
+      title: course.title || t.courseDetails || 'Course Details',
+      lang,
+      t,
       course,
       quizzes,
       quizResult
@@ -120,12 +235,15 @@ async function getCourseDetail(req, res, next) {
 
 async function getQuiz(req, res, next) {
   try {
+    const { lang, t } = applyLanguage(req, res);
     const quizId = Number(req.params.quizId || req.params.id);
     if (!Number.isInteger(quizId) || quizId <= 0) {
       return res.status(400).render('error', {
         title: 'Invalid Quiz',
         statusCode: 400,
-        message: 'Invalid quiz ID.'
+        message: 'Invalid quiz ID.',
+        lang,
+        t
       });
     }
 
@@ -134,7 +252,9 @@ async function getQuiz(req, res, next) {
       return res.status(404).render('error', {
         title: 'Quiz Not Found',
         statusCode: 404,
-        message: 'The requested quiz could not be found.'
+        message: 'The requested quiz could not be found.',
+        lang,
+        t
       });
     }
 
@@ -158,6 +278,8 @@ async function getQuiz(req, res, next) {
 
     return res.render('quiz', {
       title: quiz.title || 'Quiz',
+      lang,
+      t,
       quiz,
       questions,
       csrfToken
@@ -170,6 +292,7 @@ async function getQuiz(req, res, next) {
 
 async function submitQuiz(req, res, next) {
   try {
+    const { lang, t } = applyLanguage(req, res);
     const userId = req.session && req.session.user && req.session.user.id;
     if (!userId) {
       return res.redirect('/login');
@@ -180,7 +303,9 @@ async function submitQuiz(req, res, next) {
       return res.status(400).render('error', {
         title: 'Invalid Quiz',
         statusCode: 400,
-        message: 'Missing or invalid quiz ID.'
+        message: 'Missing or invalid quiz ID.',
+        lang,
+        t
       });
     }
 
@@ -193,7 +318,9 @@ async function submitQuiz(req, res, next) {
       return res.status(404).render('error', {
         title: 'Quiz Not Found',
         statusCode: 404,
-        message: 'No questions were found for this quiz.'
+        message: 'No questions were found for this quiz.',
+        lang,
+        t
       });
     }
 
@@ -222,6 +349,8 @@ async function submitQuiz(req, res, next) {
 
     return res.render('quiz-result', {
       title: 'Quiz Result',
+      lang,
+      t,
       quizId,
       score,
       correctCount,

@@ -9,25 +9,36 @@
   <link href="/css/style.css" rel="stylesheet" />
 </head>
 <body>
+<% const navT = (typeof t !== 'undefined' && t) ? t : {}; %>
+<% const activeLang = (typeof lang !== 'undefined' && lang) ? lang : 'en'; %>
 <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
   <div class="container">
-    <a class="navbar-brand fw-bold" href="/"><%= (typeof t !== 'undefined' && t && t.brand) ? t.brand : 'Ethio Cyber Shield' %></a>
+    <a class="navbar-brand fw-bold" href="/"><%= navT.brand || 'Ethio Cyber Shield' %></a>
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
       <span class="navbar-toggler-icon"></span>
     </button>
     <div class="collapse navbar-collapse" id="mainNav">
       <ul class="navbar-nav me-auto mb-2 mb-lg-0">
         <li class="nav-item">
-          <a class="nav-link" href="/"><%= (typeof t !== 'undefined' && t && t.navHome) ? t.navHome : 'Home' %></a>
+          <a class="nav-link" href="/"><%= navT.navHome || 'Home' %></a>
         </li>
         <li class="nav-item">
-          <a class="nav-link" href="/courses"><%= (typeof t !== 'undefined' && t && t.navCourses) ? t.navCourses : 'Courses' %></a>
+          <a class="nav-link" href="/courses"><%= navT.navCourses || 'Courses' %></a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="/scan-url"><%= navT.navUrlScan || 'URL Scan' %></a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="/scan-sms"><%= navT.navSmsCheck || 'SMS Check' %></a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="/reports"><%= navT.navReports || 'Scam Reports' %></a>
         </li>
       </ul>
       <div class="d-flex gap-2">
-        <a class="btn btn-sm btn-outline-light" href="?lang=en">EN</a>
-        <a class="btn btn-sm btn-outline-light" href="?lang=am">አማ</a>
-        <a class="btn btn-sm btn-outline-light" href="?lang=om">OM</a>
+        <a class="btn btn-sm <%= activeLang === 'en' ? 'btn-light text-dark fw-semibold' : 'btn-outline-light' %>" href="?lang=en">EN</a>
+        <a class="btn btn-sm <%= activeLang === 'am' ? 'btn-light text-dark fw-semibold' : 'btn-outline-light' %>" href="?lang=am">አማ</a>
+        <a class="btn btn-sm <%= activeLang === 'om' ? 'btn-light text-dark fw-semibold' : 'btn-outline-light' %>" href="?lang=om">OM</a>
       </div>
     </div>
   </div>
