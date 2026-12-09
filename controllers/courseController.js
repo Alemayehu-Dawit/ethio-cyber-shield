@@ -249,32 +249,62 @@ async function getQuiz(req, res, next) {
       });
     }
 
-    // Try matching by course_id first (for /courses/:id/quiz), then fall back to quizzes.id
-    let [quizzes] = await pool.query(
-      'SELECT * FROM quizzes WHERE course_id = ? ORDER BY id ASC LIMIT 1',
-      [paramId]
-    );
-    if (!quizzes.length) {
-      [quizzes] = await pool.query('SELECT * FROM quizzes WHERE id = ? LIMIT 1', [paramId]);
-    }
-    if (!quizzes.length) {
-      return res.status(404).render('error', {
-        title: 'Quiz Not Found',
-        statusCode: 404,
-        message: 'The requested quiz could not be found.',
-        lang,
-        t
-      });
+    let quizzes = [];
+    try {
+      const [byCourse] = await pool.query(
+        'SELECT * FROM quizzes WHERE course_id = ? ORDER BY id ASC LIMIT 1',
+        [paramId]
+      );
+      if (Array.isArray(byCourse) && byCourse.length > 0) {
+        quizzes = byCourse;
+      } else {
+        const [byId] = await pool.query('SELECT * FROM quizzes WHERE id = ? LIMIT 1', [paramId]);
+        quizzes = Array.isArray(byId) ? byId : [];
+      }
+    } catch (quizErr) {
+      console.warn('getQuiz quizzes lookup warning:', quizErr.message);
     }
 
-    const quiz = quizzes[0];
-    const [qRows] = await pool.query(
-      'SELECT * FROM quiz_questions WHERE quiz_id = ? ORDER BY id ASC',
-      [quiz.id]
-    );
-    const rawQuestions = Array.isArray(qRows) ? qRows : [];
+    const quiz = quizzes[0] || {
+      id: paramId,
+      course_id: paramId,
+      title: 'Course Quiz',
+      description: ''
+    };
 
-    const questions = rawQuestions.map((row) => ({
+    const candidateQuizIds = Array.from(
+      new Set([quiz.id, quiz.course_id, paramId].filter((n) => Number.isInteger(Number(n)) && Number(n) > 0))
+    );
+
+    let rawQuestions = [];
+    for (const qid of candidateQuizIds) {
+      try {
+        const [qRows] = await pool.query(
+          'SELECT * FROM quiz_questions WHERE quiz_id = ? ORDER BY id ASC',
+          [qid]
+        );
+        if (Array.isArray(qRows) && qRows.length > 0) {
+          rawQuestions = qRows;
+          break;
+        }
+      } catch (_) {
+        try {
+          const [qRowsByCourse] = await pool.query(
+            'SELECT * FROM quiz_questions WHERE course_id = ? ORDER BY id ASC',
+            [qid]
+          );
+          if (Array.isArray(qRowsByCourse) && qRowsByCourse.length > 0) {
+            rawQuestions = qRowsByCourse;
+            break;
+          }
+        } catch (innerErr) {
+          console.warn('getQuiz questions query warning:', innerErr.message);
+        }
+      }
+    }
+
+    const questions = rawQuestions.map((row, idx) => ({
+      id: row.id ?? idx + 1,
       ...row,
       questionText: row.question_text || row.question || row.prompt || row.title || '',
       normalizedOptions: normalizeOptions(row.options ?? row.options_json ?? row.choices ?? null, row)
@@ -319,16 +349,20 @@ async function submitQuiz(req, res, next) {
     }
 
     let quizId = rawId;
-    const [byCourse] = await pool.query(
-      'SELECT id FROM quizzes WHERE course_id = ? ORDER BY id ASC LIMIT 1',
-      [rawId]
-    );
-    if (byCourse.length > 0 && req.originalUrl && req.originalUrl.includes('/courses/') && !req.originalUrl.includes('/quiz/')) {
-      quizId = byCourse[0].id;
+    try {
+      const [byCourse] = await pool.query(
+        'SELECT id FROM quizzes WHERE course_id = ? ORDER BY id ASC LIMIT 1',
+        [rawId]
+      );
+      if (byCourse.length > 0 && req.originalUrl && req.originalUrl.includes('/courses/') && !req.originalUrl.includes('/quiz/')) {
+        quizId = byCourse[0].id;
+      }
+    } catch (_) {
+      // Keep rawId
     }
 
     const [questions] = await pool.query(
-      'SELECT id, correct_option FROM quiz_questions WHERE quiz_id = ? ORDER BY id ASC',
+      'SELECT * FROM quiz_questions WHERE quiz_id = ? ORDER BY id ASC',
       [quizId]
     );
 
@@ -350,9 +384,11 @@ async function submitQuiz(req, res, next) {
     let correctCount = 0;
     for (const q of questions) {
       const userAnswer = submittedAnswers[`q_${q.id}`] ?? submittedAnswers[q.id];
+      const expected = q.correct_option ?? q.correct_answer ?? q.answer ?? '';
       if (
         userAnswer !== undefined &&
-        String(userAnswer).trim() === String(q.correct_option).trim()
+        String(expected).trim() !== '' &&
+        String(userAnswer).trim() === String(expected).trim()
       ) {
         correctCount += 1;
       }
@@ -360,10 +396,14 @@ async function submitQuiz(req, res, next) {
 
     const score = Math.round((correctCount / questions.length) * 100);
 
-    await pool.query(
-      'INSERT INTO quiz_results (user_id, quiz_id, score) VALUES (?, ?, ?)',
-      [userId, quizId, score]
-    );
+    try {
+      await pool.query(
+        'INSERT INTO quiz_results (user_id, quiz_id, score) VALUES (?, ?, ?)',
+        [userId, quizId, score]
+      );
+    } catch (insertErr) {
+      console.warn('submitQuiz result insert warning:', insertErr.message);
+    }
 
     return res.render('quiz-result', {
       title: 'Quiz Result',
