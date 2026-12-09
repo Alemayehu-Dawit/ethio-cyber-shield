@@ -11,6 +11,8 @@
 <body>
 <% const navT = (typeof t !== 'undefined' && t) ? t : {}; %>
 <% const activeLang = (typeof lang !== 'undefined' && lang) ? lang : 'en'; %>
+<% const activeUser = (typeof currentUser !== 'undefined' && currentUser) ? currentUser : ((typeof user !== 'undefined' && user) ? user : null); %>
+<% const navCsrf = (typeof csrfToken !== 'undefined' && csrfToken) ? csrfToken : ((typeof locals !== 'undefined' && locals.csrfToken) ? locals.csrfToken : ''); %>
 <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
   <div class="container">
     <a class="navbar-brand fw-bold" href="/"><%= navT.brand || 'Ethio Cyber Shield' %></a>
@@ -23,7 +25,7 @@
           <a class="nav-link" href="/"><%= navT.navHome || 'Home' %></a>
         </li>
         <li class="nav-item">
-          <a class="nav-link" href="/courses"><%= navT.navCourses || 'Courses' %></a>
+          <a class="nav-link" href="/courses"><%= navT.navCourses || 'Learning Hub' %></a>
         </li>
         <li class="nav-item">
           <a class="nav-link" href="/scanner"><%= navT.navUrlScan || 'URL Scan' %></a>
@@ -35,10 +37,24 @@
           <a class="nav-link" href="/report-scam"><%= navT.navReports || 'Scam Reports' %></a>
         </li>
       </ul>
-      <div class="d-flex gap-2">
+
+      <div class="d-flex flex-wrap align-items-center gap-2">
         <a class="btn btn-sm <%= activeLang === 'en' ? 'btn-light text-dark fw-semibold' : 'btn-outline-light' %>" href="/lang/en">EN</a>
         <a class="btn btn-sm <%= activeLang === 'am' ? 'btn-light text-dark fw-semibold' : 'btn-outline-light' %>" href="/lang/am">አማ</a>
         <a class="btn btn-sm <%= activeLang === 'om' ? 'btn-light text-dark fw-semibold' : 'btn-outline-light' %>" href="/lang/om">OM</a>
+
+        <% if (activeUser) { %>
+          <a class="btn btn-sm btn-outline-info" href="/dashboard"><%= navT.navDashboard || 'Dashboard' %></a>
+          <form action="/logout" method="POST" class="d-inline m-0">
+            <% if (navCsrf) { %>
+              <input type="hidden" name="_csrf" value="<%= navCsrf %>" />
+            <% } %>
+            <button type="submit" class="btn btn-sm btn-outline-warning"><%= navT.navLogout || 'Logout' %></button>
+          </form>
+        <% } else { %>
+          <a class="btn btn-sm btn-outline-light" href="/login"><%= navT.navLogin || 'Login' %></a>
+          <a class="btn btn-sm btn-primary" href="/register"><%= navT.navRegister || 'Sign Up' %></a>
+        <% } %>
       </div>
     </div>
   </div>
